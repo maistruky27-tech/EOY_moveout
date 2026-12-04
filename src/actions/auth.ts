@@ -6,7 +6,7 @@ import { checkPassword, createSession, destroyAllSessions, destroySession, getCu
 import { emailProblem, gradYearFor, lastNameHint, nameMatchesEmail } from "@/lib/student-email";
 import {
   CODE_ATTEMPTS, CODE_MINUTES, HOUSES, LIMITS, LOGIN_ATTEMPTS, LOGIN_WINDOW_MINUTES,
-  RESEND_SECONDS, SHOW_CODES_ON_SCREEN, SIGNUP_EMAILS_PER_HOUR, SIGNUP_OPEN, WELCOME_CREDITS,
+  RESEND_SECONDS, SHOW_CODES_ON_SCREEN, SIGNUP_EMAILS_PER_HOUR, SIGNUP_OPEN, SIGNUP_TEST_ONLY, ADMIN_EMAILS, WELCOME_CREDITS,
 } from "@/lib/config";
 import { sendCode } from "@/lib/mail";
 import { clear, hits, record } from "@/lib/limits";
@@ -21,6 +21,7 @@ const EXPIRES = `+${CODE_MINUTES} minutes`;
 export async function signup(_prev: FormState, fd: FormData): Promise<FormState> {
   if (!SIGNUP_OPEN) return { error: "Sign-up is not open yet. Ask the organisers when it will be." };
   const email = str(fd, "email").toLowerCase();
+  if (SIGNUP_TEST_ONLY && !ADMIN_EMAILS.includes(email)) return { error: "Registration is currently limited to organiser testing." };
   const name = str(fd, "name").replace(/\s+/g, " ");
   const house = str(fd, "house");
   const password = String(fd.get("password") ?? "");
