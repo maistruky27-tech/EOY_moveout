@@ -1,6 +1,8 @@
 // Outgoing email: sign-up codes and password-reset codes.
 //
 // Set up a mail server with either
+//   RESEND_API_KEY and MAIL_FROM (HTTPS API, preferred on Railway)
+// or
 //   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS   (plain settings, easiest)
 // or
 //   SMTP_URL                                      (one line, e.g. smtps://user:pass@host:465)
@@ -9,7 +11,7 @@
 // closed until mail is set up).
 
 import nodemailer, { type Transporter } from "nodemailer";
-import { APP_NAME, MAIL_FROM, MAIL_ON, SHOW_CODES_ON_SCREEN, SMTP_HOST, SMTP_PORT, SMTP_URL, SMTP_USER } from "./config";
+import { APP_NAME, MAIL_FROM, MAIL_ON, RESEND_ON, SHOW_CODES_ON_SCREEN, SMTP_HOST, SMTP_PORT, SMTP_URL, SMTP_USER } from "./config";
 
 let transport: Transporter | null = null;
 
@@ -44,6 +46,7 @@ function fromAddress() {
 
 /** What is set up, without the password. For the organiser page and the test command. */
 export function mailSummary() {
+  if (RESEND_ON) return { on: true, server: "Resend HTTPS API", account: "", from: fromAddress() };
   let server = SMTP_HOST ? `${SMTP_HOST}:${SMTP_PORT}` : "";
   let account = SMTP_USER;
   if (!SMTP_HOST && SMTP_URL) {
@@ -72,7 +75,9 @@ export type MailResult = { ok: true } | { ok: false; reason: string };
 
 /** Sign in to the mail server without sending anything, to check the settings. */
 export async function checkMail(): Promise<MailResult> {
-  if (!MAIL_ON) return { ok: false, reason: "No mail server is set up. Add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS to .env.local." };
+  if (!MAIL_ON) return { ok: false, reason: "No mail service is set up. Add RESEND_API_KEY and MAIL_FROM, or SMTP settings." };
+  // Sending-only keys cannot be checked by listing domains. Actual delivery is tested by sending a message.
+  if (RESEND_ON) return { ok: true };
   try { await mailer().verify(); return { ok: true }; } catch (e) { return { ok: false, reason: explain(e) }; }
 }
 
@@ -83,6 +88,16 @@ export async function sendMailDetailed(to: string, subject: string, text: string
     return { ok: false, reason: "No mail server is set up." };
   }
   try {
+    if (RESEND_ON) {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${(process.env.RESEND_API_KEY ?? "").trim()}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: fromAddress(), to: [to], subject, text }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) return { ok: false, reason: `Resend rejected the email (HTTP ${response.status}). Check the sending key, verified domain, quota and Resend logs.` };
+      return { ok: true };
+    }
     await mailer().sendMail({ from: fromAddress(), to, subject, text });
     return { ok: true };
   } catch (e) {
