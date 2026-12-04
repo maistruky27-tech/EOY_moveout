@@ -20,7 +20,8 @@ export const SMTP_USER = (process.env.SMTP_USER ?? "").trim();
 export const SMTP_URL = (process.env.SMTP_URL ?? "").trim();
 export const MAIL_FROM = (process.env.MAIL_FROM ?? "").trim();
 /** Is a mail server set up? Until it is, codes can't be emailed. */
-export const MAIL_ON = SMTP_HOST !== "" || SMTP_URL !== "";
+export const RESEND_ON = Boolean((process.env.RESEND_API_KEY ?? "").trim() && MAIL_FROM);
+export const MAIL_ON = RESEND_ON || SMTP_HOST !== "" || SMTP_URL !== "";
 
 // Comma-separated list of email domains allowed to sign up.
 // Set it to an empty value to allow any email, which only works in development or demo mode.
@@ -38,6 +39,8 @@ export const NAME_CHECK = process.env.NAME_CHECK !== "off";
 /** On the real site nobody can sign up until the school's email domain and a mail service are set. */
 export const SIGNUP_OPEN = !IS_PROD || DEMO_MODE || (MAIL_ON && ALLOWED_EMAIL_DOMAINS.length > 0);
 /** Codes are only ever shown on screen while developing or demoing, and only when no mail service is set. */
+// Keep new Resend deployments limited to configured organisers until launch is approved.
+export const SIGNUP_TEST_ONLY = IS_PROD && !DEMO_MODE && RESEND_ON && process.env.SIGNUP_ENABLED !== "1";
 export const SHOW_CODES_ON_SCREEN = !MAIL_ON && (!IS_PROD || DEMO_MODE);
 
 export const HOUSES = (process.env.HOUSES ?? "Main,Tippetts,Keil,Culberson,Fowle,South,Swank")

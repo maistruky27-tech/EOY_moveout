@@ -5,7 +5,7 @@
 // It signs in to the mail server, sends a sample sign-up email, and says in plain words
 // what went wrong if anything did. Your password is never printed.
 import "./load-env";
-import { CODE_MINUTES } from "../src/lib/config";
+import { CODE_MINUTES, RESEND_ON } from "../src/lib/config";
 import { checkMail, codeMessage, mailSummary, sendMailDetailed } from "../src/lib/mail";
 
 async function main() {
@@ -22,9 +22,10 @@ async function main() {
   console.log(`Mail server: ${m.server}`);
   console.log(`Account:     ${m.account || "(none)"}`);
   console.log(`Sent from:   ${m.from}`);
-  console.log(`Password:    ${process.env.SMTP_PASS || /:[^@/]+@/.test(process.env.SMTP_URL ?? "") ? "set (hidden)" : "NOT SET"}\n`);
+  if (RESEND_ON) console.log("Resend key:  set (hidden)");
+  else console.log(`Password:    ${process.env.SMTP_PASS || /:[^@/]+@/.test(process.env.SMTP_URL ?? "") ? "set (hidden)" : "NOT SET"}\n`);
 
-  process.stdout.write("1. Signing in to the mail server... ");
+  process.stdout.write(RESEND_ON ? "1. Checking local Resend configuration... " : "1. Signing in to the mail server... ");
   const check = await checkMail();
   if (!check.ok) { console.log("failed.\n\n" + check.reason); process.exit(1); }
   console.log("ok.");

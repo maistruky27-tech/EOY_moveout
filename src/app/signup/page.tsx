@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { SignupForm } from "@/components/AuthForms";
-import { ALLOWED_EMAIL_DOMAINS, APP_NAME, HOUSES, SCHOOL_NAME, SIGNUP_OPEN, STAFF_NOTICE } from "@/lib/config";
+import { ALLOWED_EMAIL_DOMAINS, APP_NAME, HOUSES, SCHOOL_NAME, SIGNUP_OPEN, SIGNUP_TEST_ONLY, STAFF_NOTICE } from "@/lib/config";
 import { PageIntro } from "@/components/PageIntro";
 
 export const metadata = { title: "Join" };
@@ -20,6 +20,7 @@ export default async function SignupPage() {
   return (
     <div className="grid max-w-md gap-8">
       <PageIntro eyebrow={`${SCHOOL_NAME} students only`} title={`Join ${APP_NAME}`} sub="Your real name and dorm show on your listings, to other students only. That's what keeps it friendly." />
+      {SIGNUP_TEST_ONLY && <p>Registration is currently limited to organiser testing.</p>}
       <div className="card p-6 sm:p-8"><SignupForm houses={HOUSES} domains={ALLOWED_EMAIL_DOMAINS} staffNotice={STAFF_NOTICE} /></div>
     </div>
   );
